@@ -202,6 +202,7 @@ try {
       });
       if (broken.length) throw Error(`Chapter ${c + 1}: ${broken.length} image(s) on ${page.url()} didn't load, so the page can't be filmed: ${broken.slice(0, 3).join(', ')}`);
       await page.addScriptTag({ path: engine });
+      if (tour.hide) await page.addStyleTag({ content: `${tour.hide}{display:none!important}` });
       // Targets stay out of the bottom 30% of the page, where the film's captions sit.
       const margins = { top: 72, bottom: Math.round(vp.height * 0.3) };
       await page.evaluate(({ from, lang, margins }) => {

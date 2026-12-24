@@ -140,7 +140,35 @@ async function arrive(step, fresh, signal) {
   if (address) await sleep(300, signal);
   frame.classList.remove('fading');
   if (!engine || engine.doc !== doc) engine = createEngine(win, { from: lastPos || undefined, lang });
+  answerFromRecording(win);
+  if (tour.hide && !doc.getElementById('playable-hide')) {
+    const css = doc.createElement('style');
+    css.id = 'playable-hide';
+    css.textContent = `${tour.hide}{display:none!important}`;
+    doc.head.append(css);
+  }
   return engine;
+}
+
+/**
+ * Replays marked "live": true also answer here, from the tour's recording, while the tour itself is driving. Once
+ * the viewer has touched the page, their own requests go to the real service.
+ */
+function answerFromRecording(win) {
+  const replays = (tour.replay || []).filter((r) => r.live);
+  if (!replays.length || win.__playableReplay) return;
+  win.__playableReplay = true;
+  const real = win.fetch.bind(win);
+  win.fetch = async (input, init) => {
+    const url = new URL(typeof input === 'string' ? input : input.url || String(input), win.location.href).href;
+    const hit = !touched && (mode === 'playing' || mode === 'loading') && replays.find((r) => new RegExp(r.url).test(url));
+    if (!hit) return real(input, init);
+    const saved = await fetch(new URL(pick(hit.body, lang), tourUrl));
+    if (!saved.ok) throw new Error(`The saved answer ${pick(hit.body, lang)} is missing`);
+    const body = await saved.text();
+    await new Promise((done) => setTimeout(done, hit.delay || 0));
+    return new win.Response(body, { status: 200, headers: { 'content-type': hit.contentType || 'application/json' } });
+  };
 }
 
 async function start(n, { fresh = false } = {}) {

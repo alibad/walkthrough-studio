@@ -40,6 +40,7 @@ try {
       try {
         await page.goto(new URL(urlFor(tour.steps[ch.first], lang), args.app).href, { waitUntil: 'load' });
         await page.addScriptTag({ path: engine });
+        if (tour.hide) await page.addStyleTag({ content: `${tour.hide}{display:none!important}` });
         await page.evaluate(({ speed, lang }) => { window.__engine = window.Playable.createEngine(window, { speed, lang }); }, { speed, lang });
         for (const k of ch.steps) {
           const step = tour.steps[k], t0 = Date.now();

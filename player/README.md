@@ -76,7 +76,13 @@ hash change, and a fresh chapter start reloads the route.
 **Replays.** A service a headless browser can't reach, such as one behind a bot check, can't be filmed or checked
 live. The tour's `replay` list gives a recorded response for those requests. The response must be recorded from the
 real service in a real browser, and its `why` says where and when. `check.mjs` and `record.mjs` answer from it, and
-the film's evidence names every replayed request. The live player always asks the real service.
+the film's evidence names every replayed request. The live player asks the real service, unless the entry has
+`"live": true`: then the tour's own request is answered from the recording there too, for a service that is switched
+off or costs money per call. Say so in the step's line ("a saved answer"). Anything the viewer asks after touching the
+page still goes to the real service.
+
+**Hiding.** `"hide": "nextjs-portal"` at the top of a tour hides elements that aren't part of the app, such as a dev
+server's own badge, in the live player, the check and the film.
 
 ```jsonc
 "replay": [{ "url": "cloudfunctions\\.net/ask", "body": { "en": "replay/ask-en.ndjson", "ar": "replay/ask-ar.ndjson" },
