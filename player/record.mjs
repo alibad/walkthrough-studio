@@ -18,6 +18,8 @@
 //     [--font <ttf>] [--max-zoom 1.6] [--scale 2] [--browser <chromium exe>] [--takes-only]
 // Needs each step's narration first (voice.mjs): <work>/voice/<lang>/<nn>-<id>.wav and its duration in tour.json.
 // --takes-only films without narration, to try the takes and the camera out, and writes no plan.
+// --silent films a tour that has no narration yet as a captioned silent preview: each line lasts its estimated reading
+// time, and the plan has no audio, so render it with render.py --silent-preview (which marks the result a preview).
 import { spawnSync } from 'node:child_process';
 import { readFile, writeFile, access, rm, mkdir, copyFile } from 'node:fs/promises';
 import { basename, dirname, join, relative, resolve } from 'node:path';
@@ -46,6 +48,7 @@ const film = { width: 1920, height: 1080 }; // what render.py makes of it
 const maxZoom = Number(args['max-zoom'] || tour.film?.maxZoom || 1.6);
 const only = args.chapters ? new Set(args.chapters.split(',').map(Number)) : null;
 const takesOnly = Boolean(args['takes-only']);
+const silent = Boolean(args.silent);
 const GAP = 0.4; // seconds between one line ending and the next step starting, as the live player pauses
 const LEAD = 0.25; // the camera starts moving this long before the cursor does, so they arrive together
 const nn = (k) => String(k + 1).padStart(2, '0');
@@ -159,9 +162,9 @@ try {
     if (filmed.some((k, j) => k !== ch.steps[j])) throw Error(`Chapter ${c + 1}: a step with "film": false must end its chapter`);
     if (!filmed.length) continue;
     const steps = filmed.map((k) => tour.steps[k]);
-    const durations = steps.map((s) => pick(s.duration, lang) || estimate(s.say, lang));
+    const durations = steps.map((s) => (silent ? estimate(s.say, lang) : pick(s.duration, lang) || estimate(s.say, lang)));
     const wavs = filmed.map((k) => join(work, 'voice', lang, `${nn(k)}-${tour.steps[k].id}.wav`));
-    if (!takesOnly) for (const [j, s] of steps.entries()) {
+    if (!takesOnly && !silent) for (const [j, s] of steps.entries()) {
       if (!pick(s.duration, lang) || !(await exists(wavs[j]))) throw Error(`Step ${filmed[j] + 1} (${s.id}) has no ${lang} narration yet: run voice.mjs first`);
     }
 
@@ -245,15 +248,17 @@ try {
     const clipEnd = clipSeconds(join(dir, capture.clip));
     const starts = result.starts.map((s) => r3(base + s));
     const mix = join(work, 'mix', lang, `c${nn(c)}.wav`);
-    await mkdir(dirname(mix), { recursive: true });
-    mixChapter(wavs, starts, mix);
+    if (!silent) {
+      await mkdir(dirname(mix), { recursive: true });
+      mixChapter(wavs, starts, mix);
+    }
     const captions = steps.flatMap((s, j) => cues(pick(s.say, lang), starts[j], r3(Math.min(starts[j] + durations[j], (starts[j + 1] ?? Infinity) - 0.05))));
     const camera = cameraKeys(result.log, base, clipEnd);
     scenes.push({
       kind: 'clip', status: 'observed', title: pick(ch.title, lang),
       visual: relative(work, join(dir, capture.clip)).replaceAll('\\', '/'),
       clipStart: 0, clipEnd,
-      audio: relative(work, mix).replaceAll('\\', '/'),
+      ...(silent ? {} : { audio: relative(work, mix).replaceAll('\\', '/') }),
       say: steps.map((s) => pick(s.say, lang)).join(' '),
       captions,
       ...(camera.length ? { camera } : {}),
@@ -275,4 +280,4 @@ const plan = { version: 1, ...film, fps: 30, captionStyle: 'lowerThird', ...(fon
   voice: tour.voice?.plan?.[lang] || tour.voice?.plan, scenes };
 const out = join(work, `plan.${lang}.json`);
 await writeFile(out, JSON.stringify(plan, null, 2));
-console.log(`Wrote ${out} with ${scenes.length} scenes. Next: python ${join(narrate, 'scripts', 'render.py')} ${out} --check`);
+console.log(`Wrote ${out} with ${scenes.length} scenes. Next: python ${join(narrate, 'scripts', 'render.py')} ${out} --check${silent ? ' --silent-preview' : ''}`);

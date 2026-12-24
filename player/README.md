@@ -119,6 +119,10 @@ node player/record.mjs --app http://localhost:5270 --tour ../my-app/walkthroughs
 python ~/.claude/skills/narrate-video/scripts/render.py F:/work/intro-20261124/plan.en.json F:/work/intro-20261124/cut-en
 ```
 
+A tour with no narration yet can still be filmed as a captioned silent preview: `record.mjs --silent` holds each line for
+its estimated reading time and writes a plan with no audio, and `render.py <plan> <out> --silent-preview` renders it
+marked as a preview (`silent-preview.mp4`). Don't ship a preview as the film.
+
 `check.mjs` and `record.mjs` run in `--browser <chromium exe>` (or `PLAYABLE_BROWSER`) when given, otherwise in
 Playwright's own Chromium, and when that isn't downloaded, in the installed Edge or Chrome. They print which.
 
