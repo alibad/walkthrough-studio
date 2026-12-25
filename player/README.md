@@ -170,7 +170,7 @@ Serve the tour folder (`tour.json` and `voice/`) from the site too, then give th
 - **Starting chapter:** `data-playable-chapter` opens at that chapter.
 - **A link to share:** the page's address with `#tour` (or `#tour=3` for chapter 3) opens the player on its cover.
   While the player is open, the address carries `#tour`.
-- **From a script:** `window.PlayableLaunch.open({ tour, lang, chapter })`.
+- **From a script:** `window.PlayableLaunch.open({ tour, lang, chapter, media })`. `media` is optional: a folder URL to load the narration from instead of beside the tour (for a private copy; its query, such as a sign-in token, goes on every file).
 
 To try it before the page has a button, run `serve.mjs --inject`. It adds the launcher to every app page it proxies,
 with a floating button labelled in the page's language.

@@ -9,7 +9,7 @@
 // The page opened with #tour in its address (or #tour=2 for a chapter) opens the player at once, on its cover, so
 // a link can say "play this". While the player is open the address carries #tour; closing removes it.
 // With no button on the page, <script ... data-tour="<tour.json url>"> adds a floating one (serve.mjs uses this to
-// try a tour on a page before the page has a button of its own). window.PlayableLaunch.open({ tour, lang, chapter })
+// try a tour on a page before the page has a button of its own). window.PlayableLaunch.open({ tour, lang, chapter, media })
 // opens it from script. The player (play.html and its files) sits next to this script.
 (function () {
   'use strict';
@@ -34,6 +34,7 @@
     var q = new URLSearchParams({ tour: tour.pathname + tour.search, embed: '1' });
     q.set('lang', opts.lang || pageLang());
     if (opts.chapter) q.set('chapter', String(opts.chapter));
+    if (opts.media) q.set('media', opts.media);
     if (opts.autoplay !== false) q.set('autoplay', '1');
     opener = document.activeElement;
     overlay = document.createElement('div');

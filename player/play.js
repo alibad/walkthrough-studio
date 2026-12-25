@@ -9,10 +9,20 @@
 //   play.html?tour=<url of tour.json>&lang=ar&chapter=3
 //   &autoplay=1 starts without the cover (the cover comes back if the browser won't play sound yet);
 //   &embed=1 is the player opened over a page by launch.js: a close button, and Escape closes.
+//   &media=<url> loads the narration from there instead of beside the tour (a private copy: its query, such as a
+//   sign-in token, is kept on every file); launch.js passes PlayableLaunch.open({ media }).
 const { createEngine, estimate, pick, chapters, urlFor } = window.Playable;
 const $ = (id) => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 const tourUrl = new URL(qs.get('tour') || 'tour/tour.json', location.href);
+const media = qs.get('media') ? new URL(qs.get('media'), location.href) : null;
+/** Where a narration file is: beside the tour, or under &media= with its query. */
+const audioUrl = (src) => {
+  if (!media || /^[a-z]+:/i.test(src)) return new URL(src, tourUrl).href;
+  const u = new URL(src, media);
+  if (!u.search) u.search = media.search;
+  return u.href;
+};
 const frame = $('app');
 const embedded = qs.get('embed') === '1' && window.parent !== window;
 
@@ -67,7 +77,7 @@ const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(
 function makeTrack(step, length) {
   const src = pick(step.audio, lang);
   if (src) {
-    const audio = new Audio(new URL(src, tourUrl).href);
+    const audio = new Audio(audioUrl(src));
     audio.preload = 'auto';
     const ended = new Promise((resolve, reject) => {
       audio.addEventListener('ended', resolve, { once: true });
