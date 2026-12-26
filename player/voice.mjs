@@ -48,7 +48,9 @@ for (const [k, step] of tour.steps.entries()) {
   if (only && !only.has(step.id)) continue;
   // `speak` (optional) is what the voice reads when the written line trips it up: a name spelled as it sounds
   // ("Loo-sail" for Lusail) or Arabic with its vowels. Captions always show `say`.
-  const say = pick(step.speak, lang) || pick(step.say, lang);
+  // Only this language's own respelling: pick() would fall back to another language's, and the voice would read it.
+  const speak = step.speak && typeof step.speak === 'object' ? step.speak[lang] : step.speak;
+  const say = speak || pick(step.say, lang);
   if (!say) throw Error(`Step ${k + 1} (${step.id}) has no ${lang} line`);
   const base = `${nn(k)}-${step.id}`;
   const wav = join(work, 'voice', lang, `${base}.wav`), txt = join(work, 'voice', lang, `${base}.txt`);
